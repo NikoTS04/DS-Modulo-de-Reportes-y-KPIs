@@ -1,45 +1,89 @@
-# Ignorar carpetas temporales de Python
+# ─────────────────────────────────────────
+# PYTHON / BACKEND
+# ─────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
-.Python
-env/
+*.pyc
+
+# Entornos virtuales
 venv/
+env/
 ENV/
+.venv/
+.env/
+
+# Build / distribución
 build/
+dist/
 *.egg-info/
+.eggs/
+
+# Testing
 .pytest_cache/
+.coverage
+htmlcov/
+coverage/
 
-# OS
-.DS_Store
-Thumbs.db
+# Base de datos local (SQLite fallback)
+*.db
+*.sqlite3
 
-# Node
+# ─────────────────────────────────────────
+# NODE / FRONTEND
+# ─────────────────────────────────────────
 node_modules/
 dist/
 dist-ssr/
+*.local
 
 # Vite
-*.local
 .vite/
 
-# Ignorar configuraciones de VS Code
-.vscode/
-.idea/
-
-# Ignorar bases de datos locales o archivos de entorno
+# ─────────────────────────────────────────
+# VARIABLES DE ENTORNO — NUNCA SUBIR
+# ─────────────────────────────────────────
 .env
 .env.local
 .env.*.local
-*.db
+.env.production
+.env.development
 
-# Logs
+# Los .example SÍ se suben (son plantillas sin datos reales)
+!.env.example
+
+# ─────────────────────────────────────────
+# EDITORES E IDEs
+# ─────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ─────────────────────────────────────────
+# SISTEMA OPERATIVO
+# ─────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ─────────────────────────────────────────
+# LOGS
+# ─────────────────────────────────────────
 logs/
 *.log
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
 
-# Coverage
-coverage/
-.coverage
-htmlcov/
+# ─────────────────────────────────────────
+# ARCHIVOS GENERADOS / TEMPORALES
+# ─────────────────────────────────────────
+*.xlsx
+*.csv
