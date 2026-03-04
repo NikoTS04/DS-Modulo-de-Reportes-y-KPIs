@@ -1,0 +1,91 @@
+/**
+ * TATChart Styles - HU1
+ */
+
+.tat-chart-container {
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.tat-chart-title {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+  color: #1a1a2e;
+}
+
+.tat-summary {
+  display: flex;
+  gap: 2rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+}
+
+.tat-summary .summary-item {
+  font-size: 0.9rem;
+}
+
+.tat-chart-wrapper {
+  min-height: 300px;
+}
+
+/* Tooltip Styles */
+.tat-tooltip {
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.tat-tooltip h4 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  color: #333;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 0.5rem;
+}
+
+.tat-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.85rem;
+  padding: 0.25rem 0;
+}
+
+.tat-tooltip-row span {
+  color: #666;
+}
+
+.tat-tooltip-row strong {
+  color: #333;
+}
+
+.text-success {
+  color: #28a745 !important;
+}
+
+.text-danger {
+  color: #dc3545 !important;
+}
+
+/* States */
+.tat-chart-loading,
+.tat-chart-error,
+.tat-chart-empty {
+  padding: 3rem;
+  text-align: center;
+  color: #666;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tat-chart-error {
+  color: #dc3545;
+}

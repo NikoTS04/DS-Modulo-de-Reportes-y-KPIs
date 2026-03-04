@@ -8,3 +8,7 @@ pandas
 openpyxl
 python-dotenv
 pytest
+# HTTP Client for external APIs
+httpx[http2]>=0.27.0
+# In-memory cache with TTL
+cachetools>=5.3.0

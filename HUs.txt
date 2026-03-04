@@ -1,0 +1,91 @@
+HU1 - TAT métricas por tiempo de trámite
+Como jefe de área quiero ver una comparación del TAT (Tiempo promedio de atención) entre distintos tiempos de trámite, para identificar cuales son más complejos y requieren más recursos.
+Criterios de Aceptación:
+El sistema debe agrupar las solicitudes cerradas según su nombre del trámite.
+Para cada trámite, se debe calcular el promedio de días transcurridos desde su creación hasta su cierre.
+La visualización debe ordenar los trámites de mayor a menor tiempo de atención.
+
+HU2 - Análisis de SLA
+Como personal administrativo quiero visualizar un gráfico que muestre el porcentaje de trámites terminados dentro del tiempo de atención prometido (SLA) para identificar el grado de cumplimiento de nuestros compromisos de servicio.
+Criterios de Aceptación:
+El sistema debe calcular el porcentaje de cumplimiento comparando la fecha de cierre real contra la fecha objetivo SLA.
+Se debe mostrar un gráfico circular dividido en “A tiempo” y “Vencido”.
+Al pasar el mouse sobre estas secciones, debe mostrar la cantidad exacta de cada una.
+El gráfico debe actualizarse si se aplican filtros de fecha.
+
+HU3 - Exportación de datos
+Como jefe de área, quiero poder exportar los datos de cualquier reporte visualizado en pantalla a formato Excel (CSV), incluyendo las columnas relevantes de cada solicitud para análisis manual e informes.
+Criterios de aceptación:
+Debe existir un botón “Exportar” que genere y descargue un archivo en formato .CSV.
+El nombre del archivo descargado debe incluir la fecha actual.
+El archivo debe incluir las columnas: ID Solicitud. Tipo de trámite, Solicitante, Fecha Inicio, Estado Actual y Dias transcurridos.
+
+HU4 - Detección de cuellos de botella
+Como jefe de área quiero ver un reporte que muestre el tiempo promedio que una solicitud pasa en cada etapa del flujo de aprobación para identificar puntos de atasco/retrasos.
+Criterios de Aceptación:
+El sistema debe calcular el tiempo promedio que las solicitudes pasan en cada “Estado” del flujo de aprobación.
+El reporte debe visualizarse como un gráfico de barras donde el Eje X es el tiempo y el Eje Y son los estados.
+La barra con el mayor tiempo promedio debe resaltarse visualmente para identificar el cuello de botella.
+El cálculo debe realizarse por defecto de los últimos 30 días.
+
+HU5 - Visualización de pendientes
+Como jefe de área quiero ver un contador/representación prominente en mi tablero principal que muestre el número total de solicitudes pendientes de atención para observar mi carga de trabajo al empezar el día.
+Criterios de aceptación:
+El contador debe mostrar la suma total de solicitudes que estén en estados activos (ej. "Abierto", "En Proceso", "Observado"), excluyendo las "Cerradas" o "Rechazadas".
+El número debe actualizarse automáticamente al cargar la página o mediante un botón de refresco.
+Si el número total es mayor a 50, el contador debe cambiar a color rojo. Si es menor a 20, color verde.
+Debe existir un desglose secundario que agrupe y cuente las solicitudes según el "Tipo de Servicio" o "Categoría".
+
+HU6 - Dashboard de estado de salud por tipo de trámite
+Como Jefe de Área, quiero ver un resumen tabular de todos los tipos de trámites activos que incluya el total de pendientes y su estado de SLA actual, para identificar rápidamente qué servicio académico requiere atención urgente.
+Criterios de aceptación:
+El sistema debe mostrar una tabla donde cada fila sea un "Tipo de Trámite" (ej. Constancia de Estudios, Reserva de Matrícula)
+Las columnas deben ser: Tipo de Trámite, Total Pendientes, % de Cumplimiento SLA
+La columna de % de Cumplimiento debe tener un indicador de color
+
+HU7 - Listado de trámites criticos
+Como personal administrativo, quiero ver una lista de las 10 solicitudes más antiguas que aún siguen abiertas, para asegurar que ningún trámite se quede olvidado en el fondo de la cola.
+
+Criterios de aceptación:
+El sistema debe mostrar una tabla con las 10 solicitudes que tengan la Fecha de Creación más antigua y cuyo estado no sea Cerrado o Rechazado
+La tabla debe mostrar: ID, Tipo de Trámite, Nombre del Alumno y antigüedad
+La antigüedad se calcula restando la fecha actual - fecha de creación
+
+HU8 - Tendencia histórica de solicitudes
+Como Jefe de Área, quiero ver un gráfico de líneas que muestre la evolución del volumen de solicitudes recibidas vs. atendidas en los últimos 6 meses.
+Criterios de Aceptación:
+Mostrar gráfico de líneas con Eje X (Meses) y Eje Y (Cantidad).
+Diferenciar con dos colores: "Recibidas" vs "Atendidas".
+Al hacer hover, mostrar el valor numérico exacto.
+Permitir cambiar vista entre "Últimos 30 días" y "Últimos 6 meses".
+
+HU9 - Rendimiento individual del personal
+Como Jefe de Área, quiero ver una tabla comparativa con la cantidad de solicitudes resueltas por cada miembro de mi equipo y su tiempo promedio.
+
+Criterios de Aceptación:
+Obtener lista de usuarios con rol "Administrativo"
+Mostrar columnas: Nombre, Solicitudes Asignadas, Solicitudes Cerradas, Promedio Días.
+Permitir ordenar la tabla por "Solicitudes Cerradas"
+Botón para exportar esta tabla específica a CSV.
+
+HU10 - Filtrado avanzado multicriterio
+Como Desarrollador/Usuario, quiero que los reportes permitan aplicar filtros simultáneos (Fecha + Tipo + Estado).
+Criterios de Aceptación:
+Al aplicar filtros en el dashboard, todos los gráficos deben recargarse con la nueva data.
+Debe existir una barra de herramientas con selectores para: "Rango de Fechas" , "Tipo de Servicio" y "Estado".
+Debe existir un botón "Limpiar Filtros" que resetee la vista.
+
+HU11 - Drilldown de información
+Como usuario, quiero que al hacer clic en una barra o sector de un gráfico, se despliegue el detalle de esas solicitudes.
+Criterios de Aceptación:
+Al clicar un elemento del gráfico, abrir un modal/tabla flotante.
+Listar los IDs y Títulos de las solicitudes correspondientes al filtro clicado.
+Incluir enlace directo para ir al detalle de la solicitud.
+
+HU12 - Alerta de próximo vencimiento
+Como Personal de Soporte, quiero ver una alerta con las solicitudes cuyo SLA vencerá en las próximas 24 horas.
+Criterios de Aceptación:
+Filtrar solicitudes activas donde su fecha de vencimiento es menor a 24 horas.
+Mostrar en una lista ordenada por urgencia.
+Incluir indicador visual de urgencia.
+Mostrar un contador de tiempo restante.

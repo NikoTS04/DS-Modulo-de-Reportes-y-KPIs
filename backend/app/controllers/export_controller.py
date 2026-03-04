@@ -1,49 +1,179 @@
-# backend/app/controllers/export_controller.py
-from fastapi import APIRouter, Query
+"""
+Controller de Exportación - Endpoints para exportar datos a Excel/CSV.
+Refactorizado para usar servicios async con APIs externas.
+"""
+
+from fastapi import APIRouter, Query, Depends
 from fastapi.responses import StreamingResponse
-from typing import Optional
-from datetime import datetime
-from app.services.export_service import ExportService
+from typing import Optional, List, Dict, Any
+
+from app.services.export_service import ExportService, get_export_service
+from app.services.kpi_service import KPIService, get_kpi_service
 
 router = APIRouter(prefix="/api/v1/export", tags=["Exportación"])
-export_service = ExportService()
 
-# MOCK_DATA Maestro: Estructura para cumplir HU1 a HU12
-MOCK_DATA = [
-    {"ID": "REQ-001", "Tipo": "Reserva de Matrícula", "Alumno": "Palacios, Marcelo", "Inicio": "2026-02-10", "Estado": "Observado", "Dias": 22, "Responsable": "Ana Torres", "TAT": 5.2, "Etapa": "Validación", "Categoria": "Académico"},
-    {"ID": "REQ-002", "Tipo": "Constancia de Estudios", "Alumno": "Quispe, Rodrigo", "Inicio": "2026-03-01", "Estado": "Completado", "SLA": "OK", "Dias": 3, "Responsable": "Juan Pérez", "TAT": 2.1, "Etapa": "Cierre", "Categoria": "Certificados"},
-    {"ID": "REQ-003", "Tipo": "Rectificación de Nota", "Alumno": "Tarqui, Nicolás", "Inicio": "2026-02-25", "Estado": "En Proceso", "SLA": "Proceso", "Dias": 7, "Responsable": "Ana Torres", "TAT": 4.5, "Etapa": "Firma", "Categoria": "Académico"},
-    {"ID": "REQ-004", "Tipo": "Examen de Subsanación", "Alumno": "Lopez, Leonardo", "Inicio": "2026-03-02", "Estado": "Abierto", "Dias": 2, "Responsable": "Luis Ganoza", "TAT": 1.8, "Etapa": "Validación", "Categoria": "Evaluación"},
-    {"ID": "REQ-005", "Tipo": "Reserva de Matrícula", "Alumno": "Cordero, Renzo", "Inicio": "2026-01-15", "Estado": "En Proceso", "Dias": 48, "Responsable": "Juan Pérez", "TAT": 7.0, "Etapa": "Revision", "Categoria": "Académico"},
-]
 
-def aplicar_filtros(area, inicio, fin, estado):
-    data = MOCK_DATA
-    if area and area != "Todas": data = [d for d in data if d.get("Categoria") == area]
-    if estado and estado != "Todos": data = [d for d in data if d["Estado"] == estado]
-    if inicio: data = [d for d in data if d["Inicio"] >= inicio]
-    if fin: data = [d for d in data if d["Inicio"] <= fin]
-    return data
+# =========================================================================
+# HU3, HU10 - Export Data with Filters
+# =========================================================================
 
 @router.get("/data")
-def get_data(area: Optional[str] = None, estado: Optional[str] = None, inicio: Optional[str] = None, fin: Optional[str] = None):
-    registros = aplicar_filtros(area, inicio, fin, estado)
+async def get_data(
+    area: Optional[str] = Query(None, description="Filtrar por área"),
+    estado: Optional[str] = Query(None, description="Filtrar por estado"),
+    inicio: Optional[str] = Query(None, description="Fecha inicio ISO 8601"),
+    fin: Optional[str] = Query(None, description="Fecha fin ISO 8601"),
+    limit: int = Query(100, description="Límite de resultados"),
+    service: ExportService = Depends(get_export_service),
+) -> Dict[str, Any]:
+    """
+    Obtiene datos filtrados para visualización en tabla.
+    Soporta filtros multicriterio (HU10).
+    """
+    # Convertir área texto a ID si es necesario
+    area_id = None
+    if area and area not in ["Todas", "todas", ""]:
+        # Mapeo simple para mock data - en producción usar catálogo
+        area_mapping = {
+            "Académico": 1, "academico": 1,
+            "Certificados": 2, "certificados": 2,
+            "Evaluación": 3, "evaluacion": 3,
+        }
+        area_id = area_mapping.get(area)
+    
+    registros = await service.get_export_data(
+        fecha_inicio=inicio,
+        fecha_fin=fin,
+        area_id=area_id,
+        estado=estado if estado not in ["Todos", "todos", ""] else None,
+        limit=limit,
+    )
+    
     return {"total": len(registros), "registros": registros}
 
+
 @router.get("/excel")
-def export_excel(area: Optional[str] = None, estado: Optional[str] = None, inicio: Optional[str] = None, fin: Optional[str] = None):
-    data = aplicar_filtros(area, inicio, fin, estado)
-    buffer = export_service.export_to_excel(data)
-    filename = f"Reporte_{datetime.now().strftime('%Y%m%d')}.xlsx"
-    return StreamingResponse(buffer, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f"attachment; filename={filename}"})
+async def export_excel(
+    area: Optional[str] = Query(None, description="Filtrar por área"),
+    estado: Optional[str] = Query(None, description="Filtrar por estado"),
+    inicio: Optional[str] = Query(None, description="Fecha inicio ISO 8601"),
+    fin: Optional[str] = Query(None, description="Fecha fin ISO 8601"),
+    service: ExportService = Depends(get_export_service),
+):
+    """
+    Exporta datos a formato Excel (.xlsx).
+    Nombre del archivo incluye fecha actual (HU3).
+    """
+    # Convertir área a ID
+    area_id = None
+    if area and area not in ["Todas", "todas", ""]:
+        area_mapping = {"Académico": 1, "Certificados": 2, "Evaluación": 3}
+        area_id = area_mapping.get(area)
+    
+    data = await service.get_export_data(
+        fecha_inicio=inicio,
+        fecha_fin=fin,
+        area_id=area_id,
+        estado=estado if estado not in ["Todos", "todos", ""] else None,
+        limit=1000,
+    )
+    
+    buffer, filename = service.export_to_excel(data)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
 
 @router.get("/csv")
-def export_csv(area: Optional[str] = None, estado: Optional[str] = None, inicio: Optional[str] = None, fin: Optional[str] = None):
-    data = aplicar_filtros(area, inicio, fin, estado)
-    buffer = export_service.export_to_csv(data)
-    filename = f"Reporte_{datetime.now().strftime('%Y%m%d')}.csv"
-    return StreamingResponse(buffer, media_type="text/csv", headers={"Content-Disposition": f"attachment; filename={filename}"})
+async def export_csv(
+    area: Optional[str] = Query(None, description="Filtrar por área"),
+    estado: Optional[str] = Query(None, description="Filtrar por estado"),
+    inicio: Optional[str] = Query(None, description="Fecha inicio ISO 8601"),
+    fin: Optional[str] = Query(None, description="Fecha fin ISO 8601"),
+    service: ExportService = Depends(get_export_service),
+):
+    """
+    Exporta datos a formato CSV.
+    Nombre del archivo incluye fecha actual (HU3).
+    """
+    # Convertir área a ID
+    area_id = None
+    if area and area not in ["Todas", "todas", ""]:
+        area_mapping = {"Académico": 1, "Certificados": 2, "Evaluación": 3}
+        area_id = area_mapping.get(area)
+    
+    data = await service.get_export_data(
+        fecha_inicio=inicio,
+        fecha_fin=fin,
+        area_id=area_id,
+        estado=estado if estado not in ["Todos", "todos", ""] else None,
+        limit=1000,
+    )
+    
+    buffer, filename = service.export_to_csv(data)
+    
+    return StreamingResponse(
+        buffer,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+# =========================================================================
+# HU9 - Export Staff Performance to CSV
+# =========================================================================
+
+@router.get("/staff-csv")
+async def export_staff_csv(
+    area_id: Optional[int] = Query(None, description="Filtrar por área"),
+    fecha_inicio: Optional[str] = Query(None, description="Fecha inicio ISO 8601"),
+    fecha_fin: Optional[str] = Query(None, description="Fecha fin ISO 8601"),
+    service: ExportService = Depends(get_export_service),
+):
+    """
+    Exporta rendimiento del personal a CSV (HU9).
+    Tabla específica con métricas por responsable.
+    """
+    data = await service.get_staff_performance_data(
+        area_id=area_id,
+        fecha_inicio=fecha_inicio,
+        fecha_fin=fecha_fin,
+    )
+    
+    buffer, filename = service.export_to_csv(
+        data,
+        filename=None,  # Auto-generate with date
+    )
+    
+    # Override filename para staff
+    from datetime import datetime
+    filename = f"Rendimiento_Personal_{datetime.now().strftime('%Y%m%d')}.csv"
+    
+    return StreamingResponse(
+        buffer,
+        media_type="text/csv",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+# =========================================================================
+# HU8 - Trends (now uses KPI service)
+# =========================================================================
 
 @router.get("/trends")
-def get_trends():
-    return [{"mes": "Oct", "recibidas": 100, "atendidas": 80}, {"mes": "Nov", "recibidas": 120, "atendidas": 110}, {"mes": "Dic", "recibidas": 150, "atendidas": 140}, {"mes": "Ene", "recibidas": 180, "atendidas": 160}, {"mes": "Feb", "recibidas": 210, "atendidas": 195}]
+async def get_trends(
+    periodo: str = Query("6m", description="Periodo: '30d' o '6m'"),
+    area_id: Optional[int] = Query(None, description="Filtrar por área"),
+    kpi_service: KPIService = Depends(get_kpi_service),
+) -> Dict[str, Any]:
+    """
+    Obtiene tendencia histórica de solicitudes.
+    Soporta vista de 30 días o 6 meses (HU8).
+    """
+    return await kpi_service.get_trends(
+        periodo=periodo,
+        area_id=area_id,
+    )

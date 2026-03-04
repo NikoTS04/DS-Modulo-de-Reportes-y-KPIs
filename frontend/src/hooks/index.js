@@ -1,1 +1,15 @@
-export { useKPISummary, useSLAStats } from './useKPI';
+export {
+  useKPISummary,
+  useSLAStats,
+  useTATStats,
+  useBottleneckStats,
+  useHealthByTipo,
+  useCriticalRequests,
+  useTrends,
+  useStaffPerformance,
+  useExpiringSoon,
+  useAreas,
+  useEstados,
+  useTiposTramite,
+  useCategorias,
+} from './useKPI';
