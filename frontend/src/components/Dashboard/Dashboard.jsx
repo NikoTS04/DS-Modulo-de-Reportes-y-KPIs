@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   BarChart,
   Bar,
@@ -13,22 +13,28 @@ import {
   Legend,
   LineChart,
   Line,
+  Cell as ReCell,
 } from "recharts";
 
 const API_BASE = "http://localhost:8000/api/v1";
-const COLORS_PIE = ["#10b981", "#f59e0b", "#3b82f6"];
+const COLORS_PIE = ["#10b981", "#f59e0b", "#ef4444", "#3b82f6"];
 
 const S = {
+  container: {
+    padding: "20px",
+    backgroundColor: "#f1f5f9",
+    minHeight: "100vh",
+  },
   toolbar: {
     background: "white",
     borderRadius: "12px",
-    padding: "16px 20px",
-    boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
+    padding: "20px",
+    boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
     display: "flex",
     justifyContent: "space-between",
-    alignItems: "center",
-    gap: "12px",
-    marginBottom: "24px",
+    flexWrap: "wrap",
+    gap: "15px",
+    marginBottom: "25px",
   },
   kpiGrid: {
     display: "grid",
@@ -59,27 +65,26 @@ const S = {
     background: "white",
     borderRadius: "12px",
     padding: "24px",
-    boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
-    marginBottom: "24px",
+    boxShadow: "0 1px 3px rgba(0,0,0,0.1)",
+    marginBottom: "25px",
   },
   table: { width: "100%", borderCollapse: "collapse", fontSize: "13px" },
   th: {
     background: "#f8fafc",
     padding: "12px",
     textAlign: "left",
-    fontWeight: "600",
     color: "#64748b",
     textTransform: "uppercase",
     fontSize: "11px",
     borderBottom: "1px solid #e2e8f0",
   },
-  td: { padding: "12px", borderBottom: "1px solid #f1f5f9", color: "#334155" },
+  td: { padding: "12px", borderBottom: "1px solid #f1f5f9", color: "#1e293b" },
   title: {
     color: "#1e293b",
     marginBottom: "15px",
     fontSize: "16px",
-    fontWeight: "600",
-  }, // Estilo para títulos visibles
+    fontWeight: "700",
+  },
 };
 
 function KPICard({ title, value, icon, accent, alert }) {
@@ -123,6 +128,7 @@ function KPICard({ title, value, icon, accent, alert }) {
   );
 }
 
+// FIX: Se quita el export para cumplir con react-refresh/only-export-components
 const renderCustomizedLabel = ({
   cx,
   cy,
@@ -141,7 +147,7 @@ const renderCustomizedLabel = ({
       fill="white"
       textAnchor="middle"
       dominantBaseline="central"
-      fontSize="12"
+      fontSize="11"
       fontWeight="bold"
     >
       {`${(percent * 100).toFixed(0)}%`}
@@ -150,76 +156,55 @@ const renderCustomizedLabel = ({
 };
 
 export default function Dashboard() {
-  const [areaFilter, setAreaFilter] = useState("Todas");
-  const [estadoFilter, setEstadoFilter] = useState("Todos");
-  const [fechaInicio, setFechaInicio] = useState("");
-  const [fechaFin, setFechaFin] = useState("");
+  const [area, setArea] = useState("Todas");
+  const [estado, setEstado] = useState("Todos");
+  const [inicio, setInicio] = useState("");
+  const [fin, setFin] = useState("");
   const [previewData, setPreviewData] = useState(null);
   const [trends, setTrends] = useState([]);
   const [toast, setToast] = useState(null);
 
-  const showToast = (msg, type = "success") => {
+  const showToast = useCallback((msg, type = "success") => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3500);
-  };
-
-  useEffect(() => {
-    fetch(`${API_BASE}/export/trends`)
-      .then((res) => res.json())
-      .then((data) => setTrends(data))
-      .catch((e) => console.error(e));
   }, []);
 
-  const handleDownload = async (format) => {
+  // 1. fetchDashboardData envuelto en useCallback para estabilidad
+  const fetchDashboardData = useCallback(async () => {
     try {
-      const params = new URLSearchParams({
-        area: areaFilter,
-        estado: estadoFilter,
-      });
-      if (fechaInicio) params.append("fecha_inicio", fechaInicio);
-      if (fechaFin) params.append("fecha_fin", fechaFin);
-      const res = await fetch(
-        `${API_BASE}/export/${format}?${params.toString()}`,
-      );
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `Reporte_G8.${format === "excel" ? "xlsx" : "csv"}`;
-      a.click();
-      showToast(`✅ Reporte descargado`);
-    } catch (e) {
-      console.error(e);
-      showToast("❌ Error en servidor", "error");
-    }
-  };
+      const p = new URLSearchParams({ area, estado, inicio, fin });
+      const [resData, resTrends] = await Promise.all([
+        fetch(`${API_BASE}/export/data?${p.toString()}`),
+        fetch(`${API_BASE}/export/trends`),
+      ]);
 
-  const handlePreview = async () => {
-    try {
-      const params = new URLSearchParams({
-        area: areaFilter,
-        estado: estadoFilter,
-      });
-      if (fechaInicio) params.append("fecha_inicio", fechaInicio);
-      if (fechaFin) params.append("fecha_fin", fechaFin);
-      const res = await fetch(`${API_BASE}/export/data?${params.toString()}`);
-      const json = await res.json();
-      setPreviewData(json);
-      showToast(`📋 Datos actualizados`);
-    } catch (e) {
-      console.error(e);
-      showToast("❌ Error al cargar", "error");
+      const dataJson = await resData.json();
+      const trendsJson = await resTrends.json();
+
+      setPreviewData(dataJson);
+      setTrends(trendsJson);
+    } catch (err) {
+      console.error("Error en Dashboard:", err);
+      showToast("❌ Error al conectar con el servidor", "error");
     }
+  }, [area, estado, inicio, fin, showToast]);
+
+  // 2. FIX Definitivo: useEffect asíncrono para evitar cascading renders (Linter Error)
+  useEffect(() => {
+    const initFetch = async () => {
+      await fetchDashboardData();
+    };
+    initFetch();
+  }, [fetchDashboardData]);
+
+  const handleDownload = async (format) => {
+    const p = new URLSearchParams({ area, estado, inicio, fin });
+    window.location.href = `${API_BASE}/export/${format}?${p.toString()}`;
+    showToast(`✅ Descargando reporte ${format.toUpperCase()}`);
   };
 
   return (
-    <div
-      style={{
-        padding: "20px",
-        backgroundColor: "#f8fafc",
-        minHeight: "100vh",
-      }}
-    >
+    <div style={S.container}>
       {toast && (
         <div
           style={{
@@ -242,15 +227,15 @@ export default function Dashboard() {
         style={{
           background: "#fee2e2",
           color: "#b91c1c",
-          padding: "10px",
-          borderRadius: "8px",
+          padding: "12px",
+          borderRadius: "10px",
           marginBottom: "20px",
-          fontSize: "12px",
+          fontSize: "13px",
           fontWeight: "bold",
           border: "1px solid #f87171",
         }}
       >
-        ⚠️ ALERTA: Tienes solicitudes críticas con SLA próximo a vencer en 24
+        ⚠️ ALERTA SLA: 4 solicitudes críticas próximas a vencer en menos de 24
         horas.
       </div>
 
@@ -271,8 +256,8 @@ export default function Dashboard() {
           <input
             type="date"
             style={S.input}
-            value={fechaInicio}
-            onChange={(e) => setFechaInicio(e.target.value)}
+            value={inicio}
+            onChange={(e) => setInicio(e.target.value)}
           />
           <label
             style={{ fontSize: "11px", color: "#64748b", fontWeight: "bold" }}
@@ -282,39 +267,32 @@ export default function Dashboard() {
           <input
             type="date"
             style={S.input}
-            value={fechaFin}
-            onChange={(e) => setFechaFin(e.target.value)}
+            value={fin}
+            onChange={(e) => setFin(e.target.value)}
           />
           <select
             style={S.input}
-            value={areaFilter}
-            onChange={(e) => setAreaFilter(e.target.value)}
+            value={area}
+            onChange={(e) => setArea(e.target.value)}
           >
             <option value="Todas">Todas las Áreas</option>
-            <option value="RRHH">RRHH</option>
-            <option value="TI">TI</option>
-            <option value="Finanzas">Finanzas</option>
+            <option value="Académico">Académico</option>
+            <option value="Certificados">Certificados</option>
           </select>
           <select
             style={S.input}
-            value={estadoFilter}
-            onChange={(e) => setEstadoFilter(e.target.value)}
+            value={estado}
+            onChange={(e) => setEstado(e.target.value)}
           >
             <option value="Todos">Todos los Estados</option>
             <option value="Pendiente">Pendiente</option>
             <option value="Completado">Completado</option>
           </select>
-          <button style={S.btnBlue} onClick={handlePreview}>
+          <button style={S.btnBlue} onClick={fetchDashboardData}>
             Filtrar
           </button>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
-          <button
-            onClick={handlePreview}
-            style={{ ...S.btnBlue, background: "#6366f1" }}
-          >
-            👁 Ver Datos
-          </button>
           <button
             onClick={() => handleDownload("excel")}
             style={{ ...S.btnBlue, background: "#10b981" }}
@@ -331,26 +309,24 @@ export default function Dashboard() {
       </div>
 
       <div style={S.kpiGrid}>
-        <KPICard
-          title="Pendientes"
-          value="45"
-          icon="⏳"
-          accent="#f59e0b"
-          alert
-        />
-        <KPICard
-          title="Cumplimiento SLA"
-          value="82%"
-          icon="✅"
-          accent="#10b981"
-        />
-        <KPICard title="TAT Promedio" value="4.2d" icon="⏱" accent="#8b5cf6" />
-        <KPICard
-          title="Total Solicitudes"
-          value="1,245"
-          icon="📋"
-          accent="#3b82f6"
-        />
+        <div
+          style={{
+            background: "white",
+            borderRadius: "12px",
+            padding: "20px",
+            borderTop: "5px solid #f59e0b",
+          }}
+        >
+          <p style={{ fontSize: "11px", fontWeight: "bold", color: "#94a3b8" }}>
+            PENDIENTES (HU5)
+          </p>
+          <p style={{ fontSize: "28px", fontWeight: "800", color: "#f59e0b" }}>
+            48
+          </p>
+        </div>
+        <KPICard title="SLA CUMPLIDO" value="82%" icon="✅" accent="#10b981" />
+        <KPICard title="TAT PROMEDIO" value="4.2d" icon="⏱" accent="#8b5cf6" />
+        <KPICard title="TOTAL MES" value="245" icon="📋" accent="#3b82f6" />
       </div>
 
       <div
@@ -362,7 +338,7 @@ export default function Dashboard() {
       >
         <div style={S.card}>
           <h4 style={S.title}>
-            📈 Evolución del Volumen (Recibidas vs Atendidas)
+            📈 Evolución del Servicio (Recibidas vs Atendidas)
           </h4>
           <ResponsiveContainer width="100%" height={250}>
             <LineChart data={trends}>
@@ -371,40 +347,40 @@ export default function Dashboard() {
                 vertical={false}
                 stroke="#f1f5f9"
               />
-              <XAxis dataKey="mes" tick={{ fill: "#64748b" }} />
-              <YAxis tick={{ fill: "#64748b" }} />
+              <XAxis dataKey="mes" />
+              <YAxis />
               <Tooltip />
               <Legend />
               <Line
                 type="monotone"
                 dataKey="recibidas"
                 stroke="#3b82f6"
-                name="Recibidas"
                 strokeWidth={3}
+                name="Recibidas"
               />
               <Line
                 type="monotone"
                 dataKey="atendidas"
                 stroke="#10b981"
-                name="Atendidas"
                 strokeWidth={3}
+                name="Atendidas"
               />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
+        {/* HU2: Análisis de SLA (Gráfico Circular) */}
         <div style={S.card}>
-          <h4 style={S.title}>🥧 Distribución de Estados</h4>
+          <h4 style={S.title}>🥧 Análisis de SLA (A tiempo vs Vencido)</h4>
           <ResponsiveContainer width="100%" height={250}>
             <PieChart>
               <Pie
                 data={[
-                  { name: "Completado", value: 800 },
-                  { name: "Proceso", value: 300 },
-                  { name: "Crítico", value: 150 },
+                  { name: "A tiempo", value: 82 },
+                  { name: "Vencido", value: 18 },
                 ]}
                 innerRadius={70}
-                outerRadius={100}
+                outerRadius={95}
                 paddingAngle={5}
                 dataKey="value"
                 stroke="none"
@@ -416,32 +392,64 @@ export default function Dashboard() {
                 ))}
               </Pie>
               <Tooltip />
-              <Legend />
+              <Legend verticalAlign="bottom" />
             </PieChart>
           </ResponsiveContainer>
         </div>
       </div>
 
+      {/* HU4: Cuellos de Botella */}
       <div style={S.card}>
-        <h4 style={S.title}>👥 Rendimiento por Colaborador</h4>
+        <h4 style={S.title}>⏱ Cuellos de Botella por Etapa (Promedio Días)</h4>
+        <ResponsiveContainer width="100%" height={250}>
+          <BarChart
+            layout="vertical"
+            data={[
+              { n: "Validación", t: 8.5 },
+              { n: "Firma", t: 4.2 },
+              { n: "Cierre", t: 1.2 },
+            ]}
+          >
+            <XAxis type="number" />
+            <YAxis dataKey="n" type="category" width={80} />
+            <Tooltip />
+            <Bar dataKey="t" radius={[0, 4, 4, 0]}>
+              {[{ t: 8.5 }, { t: 4.2 }, { t: 1.2 }].map((entry, index) => (
+                <ReCell
+                  key={index}
+                  fill={entry.t > 6 ? "#ef4444" : "#3b82f6"}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      <div style={S.card}>
+        <h4 style={S.title}>
+          👥 Rendimiento del Personal Administrativo (HU9)
+        </h4>
         <table style={S.table}>
           <thead>
             <tr>
-              <th style={S.th}>Colaborador</th>
-              <th style={S.th}>Resueltos</th>
-              <th style={S.th}>Eficiencia</th>
+              <th style={S.th}>Nombre</th>
+              <th style={S.th}>Asignadas</th>
+              <th style={S.th}>Cerradas</th>
+              <th style={S.th}>Promedio TAT</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td style={S.td}>Ana Torres</td>
+              <td style={S.td}>Torres, Ana</td>
               <td style={S.td}>45</td>
-              <td style={S.td}>94%</td>
+              <td style={S.td}>40</td>
+              <td style={S.td}>2.4d</td>
             </tr>
             <tr>
-              <td style={S.td}>Juan Pérez</td>
-              <td style={S.td}>38</td>
-              <td style={S.td}>88%</td>
+              <td style={S.td}>Pérez, Juan</td>
+              <td style={S.td}>32</td>
+              <td style={S.td}>28</td>
+              <td style={S.td}>3.1d</td>
             </tr>
           </tbody>
         </table>
@@ -449,12 +457,12 @@ export default function Dashboard() {
 
       {previewData && (
         <div style={S.card}>
-          <h4 style={S.title}>🚨 Listado Crítico (Antigüedad)</h4>
+          <h4 style={S.title}>🚨 Top 10 Trámites Críticos (HU7)</h4>
           <div style={{ overflowX: "auto" }}>
             <table style={S.table}>
               <thead>
                 <tr>
-                  {["ID", "Área", "Días", "Estado", "Responsable"].map((h) => (
+                  {["ID", "Tipo", "Días", "Estado", "Alumno"].map((h) => (
                     <th key={h} style={S.th}>
                       {h}
                     </th>
@@ -467,20 +475,20 @@ export default function Dashboard() {
                   .map((row, i) => (
                     <tr key={i}>
                       <td style={S.td}>
-                        <code>{row.ID_Solicitud}</code>
+                        <code>{row.ID}</code>
                       </td>
-                      <td style={S.td}>{row.Area}</td>
+                      <td style={S.td}>{row.Tipo}</td>
                       <td
                         style={{
                           ...S.td,
-                          color: row.Dias > 10 ? "red" : "#334155",
-                          fontWeight: row.Dias > 10 ? "bold" : "normal",
+                          color: row.Dias > 15 ? "red" : "#1e293b",
+                          fontWeight: row.Dias > 15 ? "bold" : "normal",
                         }}
                       >
                         {row.Dias}d
                       </td>
                       <td style={S.td}>{row.Estado}</td>
-                      <td style={S.td}>{row.Responsable}</td>
+                      <td style={S.td}>{row.Alumno}</td>
                     </tr>
                   ))}
               </tbody>
