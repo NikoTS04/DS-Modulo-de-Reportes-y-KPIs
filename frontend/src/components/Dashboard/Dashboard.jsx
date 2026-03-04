@@ -426,9 +426,7 @@ export default function Dashboard() {
       </div>
 
       <div style={S.card}>
-        <h4 style={S.title}>
-          👥 Rendimiento del Personal Administrativo (HU9)
-        </h4>
+        <h4 style={S.title}>👥 Rendimiento del Personal Administrativo</h4>
         <table style={S.table}>
           <thead>
             <tr>
@@ -457,7 +455,7 @@ export default function Dashboard() {
 
       {previewData && (
         <div style={S.card}>
-          <h4 style={S.title}>🚨 Top 10 Trámites Críticos (HU7)</h4>
+          <h4 style={S.title}>🚨 Top 10 Trámites Críticos</h4>
           <div style={{ overflowX: "auto" }}>
             <table style={S.table}>
               <thead>
